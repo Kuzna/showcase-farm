@@ -1,0 +1,54 @@
+plugins {
+    id 'java-library'
+    id 'org.springframework.boot'
+    id("org.openapi.generator") version "7.17.0"
+}
+
+compileJava {
+    options.compilerArgs = [
+            '-Amapstruct.defaultComponentModel=spring',
+            '-Amapstruct.defaultInjectionStrategy=CONSTRUCTOR'
+    ]
+}
+
+sourceSets.main.java.srcDir "${buildDir}/generated/src/main/java"
+
+openApiGenerate {
+    generatorName.set('spring')
+    inputSpec = "$projectDir/spec/animal-api-v1.yml".toString()
+    outputDir = "$buildDir/generated".toString()
+    modelPackage = "cz.kuzna.farm.demo.rest.animal.model"
+    apiPackage = "cz.kuzna.farm.demo.rest.animal.api"
+    configOptions.set([
+            dateLibrary: "java8",
+            interfaceOnly: "true",
+            useTags: "true",
+            useJakartaEe: "true",
+            useBeanValidation: "true",
+            openApiNullable: "false"
+    ])
+    additionalProperties = [
+            removeEnumValuePrefix: "false"
+    ]
+}
+
+dependencies {
+    implementation project(":core")
+
+    annotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
+
+    implementation 'org.springframework.boot:spring-boot-starter'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'io.swagger.core.v3:swagger-annotations'
+    implementation 'org.mapstruct:mapstruct'
+
+    implementation "org.springframework.boot:spring-boot-starter-validation"
+    implementation "com.fasterxml.jackson.dataformat:jackson-dataformat-yaml"
+    implementation "org.openapitools:jackson-databind-nullable"
+    implementation "commons-io:commons-io"
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}

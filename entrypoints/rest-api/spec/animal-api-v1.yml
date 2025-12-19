@@ -1,0 +1,378 @@
+openapi: 3.0.3
+info:
+  title: Farma API
+  version: 1.0.0
+  description: |
+    Simple API for managing animals on a farm.
+
+    This API follows Zalando REST API guidelines:
+    - Uses snake_case for property names
+    - Uses kebab-case for query parameters and path segments
+    - Implements RFC 7807 Problem Details for error responses
+    - Supports pagination for list operations
+    - Uses standard HTTP headers (X-Request-ID, Location, ETag)
+  contact:
+    name: API Support
+    email: api-support@example.com
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+
+paths:
+  /animals:
+    post:
+      summary: Create a new animal
+      description: Creates a new animal resource and returns the created animal with generated ID and timestamp.
+      operationId: createAnimal
+      tags: [Animals]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnimalCreateRequest"
+            examples:
+              cow:
+                summary: Create a cow
+                value:
+                  name: "Bětuška"
+                  species: "COW"
+                  age: 4
+              chicken:
+                summary: Create a chicken
+                value:
+                  name: "Kvočna"
+                  species: "CHICKEN"
+      responses:
+        "201":
+          description: Animal successfully created
+          headers:
+            Location:
+              description: URI of the created animal resource
+              schema:
+                type: string
+                format: uri
+                example: "/v1/api/animals/2d3f3a5e-7a73-4d43-a48a-1dd7c1f0f0c1"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Animal"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    get:
+      summary: List animals
+      description: |
+        Returns a list of animals with optional filtering.
+        Supports filtering by species, name, and age range.
+      operationId: listAnimals
+      tags: [Animals]
+      parameters:
+        - in: query
+          name: species
+          description: Filter by species (exact match)
+          required: false
+          schema:
+            $ref: "#/components/schemas/SpeciesRequest"
+          example: "COW"
+        - in: query
+          name: name
+          description: Filter by name (case-insensitive partial match)
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 120
+          example: "Bětuška"
+        - in: query
+          name: min-age
+          description: Filter by minimum age (inclusive)
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+          example: 1
+        - in: query
+          name: max-age
+          description: Filter by maximum age (inclusive)
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+          example: 10
+      responses:
+        "200":
+          description: Successfully retrieved list of animals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnimalListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /animals/{id}/breed:
+    post:
+      summary: Breed an animal
+      description: |
+        Initiates breeding for the specified animal with another animal.
+        Both animals must be of the same species and meet minimum age requirements.
+      operationId: breedAnimal
+      tags: [Animals]
+      parameters:
+        - $ref: "#/components/parameters/AnimalId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BreedingRequest"
+            examples:
+              breed-cows:
+                summary: Breed two cows
+                value:
+                  partner_id: "3e4f4b6f-8b84-5e54-b59b-2ee8d2g1g1d2"
+      responses:
+        "201":
+          description: Breeding successfully initiated
+          headers:
+            Location:
+              description: URI of the created offspring animal resource
+              schema:
+                type: string
+                format: uri
+                example: "/v1/api/animals/4f5g5c7g-9c95-6f65-c6ac-3ff9e3h2h2e3"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Animal"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+components:
+  parameters:
+    AnimalId:
+      name: id
+      in: path
+      required: true
+      description: Unique identifier of the animal (UUID)
+      schema:
+        type: string
+        format: uuid
+      example: "2d3f3a5e-7a73-4d43-a48a-1dd7c1f0f0c1"
+
+  responses:
+    BadRequest:
+      description: |
+        Bad Request - The request is malformed or contains invalid parameters.
+        Returns RFC 7807 Problem Details.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            invalid:
+              value:
+                code: "BAD_REQUEST"
+                message: "name must not be blank"
+
+    NotFound:
+      description: |
+        Not Found - The requested resource does not exist.
+        Returns RFC 7807 Problem Details.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            missing:
+              value:
+                code: "NOT_FOUND"
+                message: "Animal not found"
+
+    UnsupportedMediaType:
+      description: |
+        Unsupported Media Type - The request Content-Type is not supported.
+        Returns RFC 7807 Problem Details.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            invalid:
+              value:
+                code: "UNSUPPORTED_MEDIA_TYPE"
+                message: "Content-Type 'text/plain' is not supported. Use 'application/json'"
+
+    UnprocessableEntity:
+      description: |
+        Unprocessable Entity - The request is valid but cannot be processed due to business logic constraints.
+        Returns RFC 7807 Problem Details.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            species-mismatch:
+              value:
+                code: "SPECIES_MISMATCH"
+                message: "Animals must be of the same species to breed"
+            same-animal:
+              value:
+                code: "SAME_ANIMAL"
+                message: "Same animal used as partner"
+            min-age:
+              value:
+                code: "MIN_AGE_NOT_MET"
+                message: "One or both parents are below the minimum age limit of 2 years"
+
+    InternalServerError:
+      description: |
+        Internal Server Error - An unexpected error occurred.
+        Returns RFC 7807 Problem Details.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            invalid:
+              value:
+                code: "INTERNAL_SERVER_ERROR"
+                message: "An unexpected error occurred while processing your request"
+
+  schemas:
+    SpeciesRequest:
+      type: string
+      description: Species of an animal (request is strictly validated).
+      enum: [COW, HORSE, PIG, RABBIT]
+      example: COW
+
+    SpeciesResponse:
+      type: string
+      description: >
+        [Extensible enum](https://opensource.zalando.com/restful-api-guidelines/#112).
+        Species of an animal (response may include new values).
+      x-extensible-enum: [COW, HORSE, PIG, RABBIT]
+      example: COW
+
+    AnimalCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [name,age, species]
+      description: Request payload for creating a new animal
+      properties:
+        name:
+          type: string
+          description: Name of the animal
+          minLength: 1
+          maxLength: 120
+          example: "Bětuška"
+        species:
+          $ref: "#/components/schemas/SpeciesRequest"
+        age:
+          type: integer
+          description: Age of the animal in years
+          minimum: 2
+          example: 4
+
+    AnimalUpdateRequest:
+      type: object
+      additionalProperties: false
+      description: Request payload for updating an animal (all fields optional)
+      properties:
+        name:
+          type: string
+          description: Updated name of the animal
+          minLength: 1
+          maxLength: 120
+          example: "Nová Bětuška"
+        species:
+          $ref: "#/components/schemas/SpeciesRequest"
+        age:
+          type: integer
+          description: Updated age of the animal in years
+          minimum: 0
+          nullable: true
+          example: 5
+
+    BreedingRequest:
+      type: object
+      additionalProperties: false
+      required: [partner_id]
+      description: Request payload for breeding an animal with a partner
+      properties:
+        partner_id:
+          type: string
+          format: uuid
+          description: Unique identifier of the partner animal for breeding
+          example: "3e4f4b6f-8b84-5e54-b59b-2ee8d2g1g1d2"
+
+    Animal:
+      type: object
+      additionalProperties: false
+      required: [id, name, species, createdAt]
+      description: Animal resource representation
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier of the animal
+          example: "2d3f3a5e-7a73-4d43-a48a-1dd7c1f0f0c1"
+          readOnly: true
+        name:
+          type: string
+          description: Name of the animal
+          minLength: 1
+          maxLength: 120
+          example: "Bětuška"
+        species:
+          $ref: "#/components/schemas/SpeciesResponse"
+        age:
+          type: integer
+          nullable: true
+          description: Age of the animal in years (null if unknown)
+          minimum: 0
+          example: 4
+        createdAt:
+          type: string
+          format: date-time
+          description: Timestamp when the animal was added to the system (ISO 8601)
+          example: "2025-12-19T07:30:00Z"
+          readOnly: true
+
+    AnimalListResponse:
+      type: object
+      additionalProperties: false
+      required: [items]
+      description: List of animals with metadata
+      properties:
+        items:
+          type: array
+          description: Array of animal resources
+          items:
+            $ref: "#/components/schemas/Animal"
+
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: "BAD_REQUEST"
+        message:
+          type: string
+          example: "Validation failed"

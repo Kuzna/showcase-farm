@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: demo-farm
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5435/showcase-farm}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driverClassName: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/master-changelog.xml
+    contexts: ${APP_ENV:local}
+  task:
+    scheduling:
+      pool.size: 5
+  threads.virtual.enabled: true
+server:
+  port: ${SERVER_PORT:8281}

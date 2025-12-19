@@ -1,0 +1,8 @@
+rootProject.name = 'showcase-farm'
+
+include(
+    "app",
+    "core",
+    "entrypoints:rest-api",
+    "output-adapters:jpa-repository-adapter"
+)

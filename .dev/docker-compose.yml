@@ -1,0 +1,12 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: 'postgres:18-alpine'
+    container_name: showcase-farm-db-v18
+    ports:
+      - "5435:5432"
+    environment:
+      - POSTGRES_DB=showcase-farm
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres

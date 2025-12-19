@@ -1,0 +1,39 @@
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.1.xsd">
+
+    <changeSet id="create_table_animal" author="kuzna">
+        <createSequence sequenceName="animal_id_seq" startValue="500" incrementBy="1"/>
+        <createTable tableName="animal">
+            <column name="id" type="bigint" defaultValueSequenceNext="animal_id_seq" remarks="Internal animal id">
+                <constraints primaryKey="true" primaryKeyName="pk_animal_id" nullable="false"/>
+            </column>
+            <column name="external_id" type="UUID" remarks="External animal id">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(100)" remarks="Name of animal">
+                <constraints nullable="false"/>
+            </column>
+            <column name="species" type="varchar(30)" remarks="Type of animal">
+                <constraints nullable="false"/>
+            </column>
+            <column name="age" type="integer" remarks="Age of animal">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp with time zone"/>
+        </createTable>
+
+        <createIndex tableName="animal" indexName="idx_animal_external_id">
+            <column name="external_id"/>
+        </createIndex>
+
+        <createIndex tableName="animal" indexName="idx_animal_name">
+            <column name="name"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>
